@@ -2,21 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSession } from '../../../../lib/session';
 import { buildIkPdf } from '../../../../lib/ik-pdf';
 import { getProfile } from '../../../../lib/destinations';
-
-const MONTH_NAMES = [
-  'janvier',
-  'fevrier',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'aout',
-  'septembre',
-  'octobre',
-  'novembre',
-  'decembre',
-];
+import { ikPdfFilename } from '../../../../lib/ik-filename';
 
 export async function POST(request) {
   const session = await getSession();
@@ -31,7 +17,7 @@ export async function POST(request) {
 
   sheet.profile = getProfile();
   const pdf = await buildIkPdf(sheet, year, month);
-  const filename = `Fiche_IK_CESSAC_${MONTH_NAMES[month - 1]}_${year}.pdf`;
+  const filename = ikPdfFilename(year, month);
 
   return new NextResponse(pdf, {
     headers: {

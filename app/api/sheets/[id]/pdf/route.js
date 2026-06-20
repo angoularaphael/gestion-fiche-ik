@@ -3,21 +3,7 @@ import { getSession } from '../../../../../lib/session';
 import { getSheetById } from '../../../../../lib/ik-storage';
 import { buildIkPdf } from '../../../../../lib/ik-pdf';
 import { getProfile } from '../../../../../lib/destinations';
-
-const MONTH_NAMES = [
-  'janvier',
-  'fevrier',
-  'mars',
-  'avril',
-  'mai',
-  'juin',
-  'juillet',
-  'aout',
-  'septembre',
-  'octobre',
-  'novembre',
-  'decembre',
-];
+import { ikPdfFilename } from '../../../../../lib/ik-filename';
 
 export async function GET(_request, { params }) {
   const session = await getSession();
@@ -33,7 +19,7 @@ export async function GET(_request, { params }) {
   const { header, sheet } = record;
   sheet.profile = getProfile();
   const pdf = await buildIkPdf(sheet, header.year, header.month);
-  const filename = `Fiche_IK_CESSAC_${MONTH_NAMES[header.month - 1]}_${header.year}.pdf`;
+  const filename = ikPdfFilename(header.year, header.month);
 
   return new NextResponse(pdf, {
     headers: {

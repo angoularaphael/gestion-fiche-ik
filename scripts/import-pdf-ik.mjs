@@ -34,6 +34,7 @@ function parseLine(line) {
   const label = m[2].trim();
   const kms = parseInt(m[3], 10);
   if (!label || !kms || /TOTAL|NOM|Véhicule|MERCEDES|Puissance/i.test(label)) return null;
+  if (/^\d+$/.test(label) || label.length < 4) return null;
   return { label, kms };
 }
 

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ActionButton from '../components/ActionButton';
+import { ikPdfFilename } from '../../lib/ik-filename';
 
 const MONTHS = [
   { value: 1, label: 'Janvier' },
@@ -19,22 +20,26 @@ const MONTHS = [
   { value: 12, label: 'Décembre' },
 ];
 
-const MONTH_LABELS = MONTHS.map((m) => m.label.toLowerCase());
-
 function formatContent(text) {
   return text.replace(/\*\*(.+?)\*\*/g, '$1');
 }
 
+function defaultYearMonth() {
+  const now = new Date();
+  return { month: now.getMonth() + 1, year: now.getFullYear() };
+}
+
 export default function IkGeneratorPanel() {
   const router = useRouter();
-  const now = new Date();
-  const [month, setMonth] = useState(now.getMonth() + 1);
-  const [year, setYear] = useState(now.getFullYear());
+  const defaults = defaultYearMonth();
+  const [month, setMonth] = useState(defaults.month);
+  const [year, setYear] = useState(defaults.year);
   const [targetAmount, setTargetAmount] = useState('');
   const [freeText, setFreeText] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+  const [lastRequest, setLastRequest] = useState(null);
   const [history, setHistory] = useState([]);
 
   useEffect(() => {
@@ -44,22 +49,21 @@ export default function IkGeneratorPanel() {
       .catch(() => {});
   }, []);
 
-  function buildMessage() {
-    if (freeText.trim()) return freeText.trim();
-    const m = MONTH_LABELS[month - 1];
-    let msg = `Fiche IK de ${m} ${year}`;
-    if (targetAmount) msg += ` autour de ${targetAmount} euros`;
-    return msg;
+  function refreshHistory() {
+    fetch('/api/sheets')
+      .then((r) => (r.ok ? r.json() : { sheets: [] }))
+      .then((d) => setHistory(d.sheets || []))
+      .catch(() => {});
   }
 
-  async function generate() {
+  async function callApi(body) {
     setError('');
     setLoading(true);
     try {
       const res = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: buildMessage() }),
+        body: JSON.stringify(body),
       });
       if (res.status === 401) {
         router.push('/login');
@@ -67,18 +71,18 @@ export default function IkGeneratorPanel() {
       }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erreur');
+      if (!data.sheet) {
+        setError(data.content || 'Demande incomplète.');
+        return;
+      }
       setResult({
         content: formatContent(data.content),
         sheet: data.sheet,
         pdfUrl: data.pdfUrl,
         downloadBody: data.downloadBody,
       });
-      if (data.sheet?.id) {
-        fetch('/api/sheets')
-          .then((r) => (r.ok ? r.json() : { sheets: [] }))
-          .then((d) => setHistory(d.sheets || []))
-          .catch(() => {});
-      }
+      setLastRequest(body);
+      refreshHistory();
     } catch (err) {
       setError(err.message);
     } finally {
@@ -86,8 +90,38 @@ export default function IkGeneratorPanel() {
     }
   }
 
+  function generateFromForm() {
+    callApi({
+      year,
+      month,
+      targetAmount: targetAmount ? Number(targetAmount) : null,
+    });
+  }
+
+  function generateFromText() {
+    const text = freeText.trim();
+    if (!text) {
+      setError('Saisissez une demande en texte libre.');
+      return;
+    }
+    callApi({ message: text });
+  }
+
+  function resetAll() {
+    const d = defaultYearMonth();
+    setMonth(d.month);
+    setYear(d.year);
+    setTargetAmount('');
+    setFreeText('');
+    setResult(null);
+    setLastRequest(null);
+    setError('');
+  }
+
   async function downloadPdf() {
     if (!result) return;
+    const fileMonth = result.sheet?.month ?? month;
+    const fileYear = result.sheet?.year ?? year;
     if (result.pdfUrl) {
       window.open(result.pdfUrl, '_blank');
       return;
@@ -103,7 +137,7 @@ export default function IkGeneratorPanel() {
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Fiche_IK_${month}_${year}.pdf`;
+    a.download = ikPdfFilename(fileYear, fileMonth);
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -118,76 +152,95 @@ export default function IkGeneratorPanel() {
         </div>
         <div className="ik-generator-stat">
           <span>Trajets</span>
-          <strong>21 modèles</strong>
+          <strong>19 modèles</strong>
         </div>
       </header>
 
       <div className="ik-generator-grid">
-        <section className="ik-generator-form card">
-          <h2>Paramètres du mois</h2>
-          <div className="ik-form-row">
-            <div className="form-field">
-              <label htmlFor="ik-month">Mois</label>
-              <select id="ik-month" value={month} onChange={(e) => setMonth(Number(e.target.value))} disabled={loading}>
-                {MONTHS.map((m) => (
-                  <option key={m.value} value={m.value}>
-                    {m.label}
-                  </option>
-                ))}
-              </select>
+        <div className="ik-generator-sidebar">
+          <section className="ik-generator-form card">
+            <div className="ik-section-head">
+              <h2>Paramètres du mois</h2>
+              <button type="button" className="btn ghost sm ik-reset-btn" onClick={resetAll} disabled={loading}>
+                Réinitialiser
+              </button>
+            </div>
+            <div className="ik-form-row">
+              <div className="form-field">
+                <label htmlFor="ik-month">Mois</label>
+                <select id="ik-month" value={month} onChange={(e) => setMonth(Number(e.target.value))} disabled={loading}>
+                  {MONTHS.map((m) => (
+                    <option key={m.value} value={m.value}>
+                      {m.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="form-field">
+                <label htmlFor="ik-year">Année</label>
+                <input
+                  id="ik-year"
+                  type="number"
+                  min={2020}
+                  max={2035}
+                  value={year}
+                  onChange={(e) => setYear(Number(e.target.value))}
+                  disabled={loading}
+                />
+              </div>
             </div>
             <div className="form-field">
-              <label htmlFor="ik-year">Année</label>
-              <input
-                id="ik-year"
-                type="number"
-                min={2020}
-                max={2035}
-                value={year}
-                onChange={(e) => setYear(Number(e.target.value))}
-                disabled={loading}
-              />
+              <label htmlFor="ik-target">Montant cible (optionnel)</label>
+              <div className="ik-input-suffix">
+                <input
+                  id="ik-target"
+                  type="number"
+                  min={100}
+                  max={5000}
+                  placeholder="ex. 600"
+                  value={targetAmount}
+                  onChange={(e) => setTargetAmount(e.target.value)}
+                  disabled={loading}
+                />
+                <span>€</span>
+              </div>
+              <p className="field-hint">Laissez vide pour un mois standard (~1 000–1 500 €)</p>
             </div>
-          </div>
-          <div className="form-field">
-            <label htmlFor="ik-target">Montant cible (optionnel)</label>
-            <div className="ik-input-suffix">
-              <input
-                id="ik-target"
-                type="number"
-                min={100}
-                max={5000}
-                placeholder="ex. 600"
-                value={targetAmount}
-                onChange={(e) => setTargetAmount(e.target.value)}
-                disabled={loading}
-              />
-              <span>€</span>
-            </div>
-            <p className="field-hint">Laissez vide pour un mois standard (~1 000–1 500 €)</p>
-          </div>
 
-          <ActionButton type="button" className="btn ik-generate-btn" loading={loading} onClick={generate}>
-            {loading ? 'Génération…' : 'Générer la fiche'}
-          </ActionButton>
+            <ActionButton type="button" className="btn ik-generate-btn" loading={loading} onClick={generateFromForm}>
+              {loading ? 'Génération…' : 'Générer la fiche'}
+            </ActionButton>
+          </section>
 
-          <details className="ik-advanced">
-            <summary>Commande personnalisée</summary>
+          <section className="ik-generator-freetext card">
+            <h2>Demande en texte libre</h2>
+            <p className="field-hint ik-freetext-hint">
+              Formulez une demande complète (mois, année, montant). Indépendant des paramètres ci-dessus.
+            </p>
             <div className="form-field">
-              <label htmlFor="ik-free">Texte libre</label>
-              <input
+              <label htmlFor="ik-free">Votre demande</label>
+              <textarea
                 id="ik-free"
-                type="text"
+                rows={3}
                 placeholder="Ex. Fiche IK octobre 2026 autour de 800 euros"
                 value={freeText}
                 onChange={(e) => setFreeText(e.target.value)}
                 disabled={loading}
               />
             </div>
-          </details>
+            <ActionButton
+              type="button"
+              className="btn ghost ik-freetext-btn"
+              loading={loading}
+              onClick={generateFromText}
+              disabled={!freeText.trim()}
+            >
+              Générer depuis le texte
+            </ActionButton>
+          </section>
 
-          {error && <p className="error">{error}</p>}
-        </section>
+          {error && <p className="error ik-form-error">{error}</p>}
+        </div>
 
         <section className="ik-generator-result card">
           <h2>Résultat</h2>
@@ -218,14 +271,15 @@ export default function IkGeneratorPanel() {
                     </div>
                   </div>
                   {result.sheet.lines?.length > 0 && (
-                    <div className="table-wrap">
+                    <div className="table-wrap ik-preview-table">
                       <table>
                         <thead>
                           <tr>
                             <th>Date</th>
                             <th>Objet</th>
-                            <th>Km</th>
-                            <th>€</th>
+                            <th>Kms parcourus</th>
+                            <th>Prix</th>
+                            <th>Total</th>
                           </tr>
                         </thead>
                         <tbody>
@@ -234,6 +288,7 @@ export default function IkGeneratorPanel() {
                               <td>{line.date}</td>
                               <td>{line.label}</td>
                               <td>{line.kms}</td>
+                              <td>{line.rate?.toFixed(3).replace('.', ',')}</td>
                               <td>{line.amount?.toFixed(2).replace('.', ',')}</td>
                             </tr>
                           ))}
@@ -245,7 +300,13 @@ export default function IkGeneratorPanel() {
                     <ActionButton type="button" className="btn" onClick={downloadPdf}>
                       Télécharger PDF
                     </ActionButton>
-                    <ActionButton type="button" className="btn ghost" onClick={generate} loading={loading}>
+                    <ActionButton
+                      type="button"
+                      className="btn ghost"
+                      onClick={() => lastRequest && callApi(lastRequest)}
+                      loading={loading}
+                      disabled={!lastRequest}
+                    >
                       Nouvelle proposition
                     </ActionButton>
                   </div>

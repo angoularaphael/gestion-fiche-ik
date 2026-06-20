@@ -43,20 +43,8 @@
       "weight": 35
     },
     {
-      "label": "6",
-      "kms": 34,
-      "category": "court",
-      "weight": 35
-    },
-    {
       "label": "Boxing Center Etats-Unis",
       "kms": 32,
-      "category": "court",
-      "weight": 35
-    },
-    {
-      "label": "1",
-      "kms": 44,
       "category": "court",
       "weight": 35
     },
