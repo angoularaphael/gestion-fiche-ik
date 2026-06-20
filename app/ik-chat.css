@@ -307,6 +307,42 @@
   z-index: 1;
 }
 
+.ik-edit-hint {
+  margin: 0 0 0.65rem;
+}
+
+.ik-row-editable {
+  cursor: pointer;
+}
+
+.ik-row-editable:hover td {
+  background: rgba(59, 130, 246, 0.06);
+}
+
+.ik-row-editing td {
+  background: rgba(59, 130, 246, 0.08);
+}
+
+.ik-row-input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font: inherit;
+  background: var(--surface, #fff);
+}
+
+.ik-row-input--num {
+  max-width: 5.5rem;
+}
+
+.ik-row-edit-actions {
+  display: flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
 .ik-generator-form h2,
 .ik-generator-result h2,
 .ik-history-card h2 {

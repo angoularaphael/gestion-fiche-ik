@@ -24,6 +24,33 @@ function formatContent(text) {
   return text.replace(/\*\*(.+?)\*\*/g, '$1');
 }
 
+function round2(n) {
+  return Math.round(Number(n) * 100) / 100;
+}
+
+function recalcSheetFromLines(sheet, lines) {
+  const rate = lines[0]?.rate ?? sheet?.lines?.[0]?.rate ?? 0.446;
+  const normalized = lines.map((line) => {
+    const kms = Number(line.kms);
+    const lineRate = line.rate ?? rate;
+    return {
+      ...line,
+      kms,
+      rate: lineRate,
+      amount: round2(kms * lineRate),
+    };
+  });
+  const totalKm = round2(normalized.reduce((s, l) => s + l.kms, 0));
+  const totalEur = round2(normalized.reduce((s, l) => s + l.amount, 0));
+  return {
+    ...sheet,
+    lines: normalized,
+    totalKm,
+    totalEur,
+    lineCount: normalized.length,
+  };
+}
+
 function defaultYearMonth() {
   const now = new Date();
   return { month: now.getMonth() + 1, year: now.getFullYear() };
@@ -42,6 +69,8 @@ export default function IkGeneratorPanel() {
   const [lastRequest, setLastRequest] = useState(null);
   const [history, setHistory] = useState([]);
   const [clearingHistory, setClearingHistory] = useState(false);
+  const [editingRow, setEditingRow] = useState(null);
+  const [draftLine, setDraftLine] = useState(null);
 
   useEffect(() => {
     fetch('/api/sheets')
@@ -104,6 +133,8 @@ export default function IkGeneratorPanel() {
         downloadBody: data.downloadBody,
       });
       setLastRequest(body);
+      setEditingRow(null);
+      setDraftLine(null);
       refreshHistory();
     } catch (err) {
       setError(err.message);
@@ -138,6 +169,73 @@ export default function IkGeneratorPanel() {
     setResult(null);
     setLastRequest(null);
     setError('');
+    setEditingRow(null);
+    setDraftLine(null);
+  }
+
+  function applySheetLines(lines) {
+    setResult((prev) => {
+      if (!prev?.sheet) return prev;
+      const nextSheet = recalcSheetFromLines(prev.sheet, lines);
+      const fullSheet = prev.downloadBody?.sheet
+        ? recalcSheetFromLines(prev.downloadBody.sheet, lines)
+        : nextSheet;
+      return {
+        ...prev,
+        pdfUrl: null,
+        sheet: nextSheet,
+        downloadBody: prev.downloadBody
+          ? { ...prev.downloadBody, sheet: fullSheet }
+          : { sheet: fullSheet, year, month },
+      };
+    });
+  }
+
+  function startEditRow(index) {
+    if (!result?.sheet?.lines?.[index]) return;
+    setEditingRow(index);
+    setDraftLine({ ...result.sheet.lines[index] });
+  }
+
+  function cancelEditRow() {
+    setEditingRow(null);
+    setDraftLine(null);
+  }
+
+  function commitEditRow() {
+    if (editingRow == null || !draftLine || !result?.sheet?.lines) {
+      cancelEditRow();
+      return;
+    }
+    const kms = Number(draftLine.kms);
+    if (!draftLine.date?.trim() || !draftLine.label?.trim() || !Number.isFinite(kms) || kms <= 0) {
+      setError('Date, objet et kilomètres valides requis.');
+      return;
+    }
+    const lines = result.sheet.lines.map((line, i) =>
+      i === editingRow
+        ? {
+            ...line,
+            date: draftLine.date.trim(),
+            label: draftLine.label.trim(),
+            kms,
+          }
+        : line
+    );
+    applySheetLines(lines);
+    cancelEditRow();
+    setError('');
+  }
+
+  function handleEditKeyDown(e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitEditRow();
+    }
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      cancelEditRow();
+    }
   }
 
   async function downloadPdf() {
@@ -294,6 +392,7 @@ export default function IkGeneratorPanel() {
                   </div>
                   {result.sheet.lines?.length > 0 && (
                     <div className="table-wrap ik-preview-table">
+                      <p className="field-hint ik-edit-hint">Cliquez sur une ligne pour la modifier.</p>
                       <table>
                         <thead>
                           <tr>
@@ -305,15 +404,90 @@ export default function IkGeneratorPanel() {
                           </tr>
                         </thead>
                         <tbody>
-                          {result.sheet.lines.map((line, j) => (
-                            <tr key={j}>
-                              <td>{line.date}</td>
-                              <td>{line.label}</td>
-                              <td>{line.kms}</td>
-                              <td>{line.rate?.toFixed(3).replace('.', ',')}</td>
-                              <td>{line.amount?.toFixed(2).replace('.', ',')}</td>
-                            </tr>
-                          ))}
+                          {result.sheet.lines.map((line, j) => {
+                            const isEditing = editingRow === j;
+                            return (
+                              <tr
+                                key={j}
+                                className={isEditing ? 'ik-row-editing' : 'ik-row-editable'}
+                                onClick={() => !isEditing && startEditRow(j)}
+                              >
+                                {isEditing ? (
+                                  <>
+                                    <td>
+                                      <input
+                                        className="ik-row-input"
+                                        value={draftLine?.date ?? ''}
+                                        onChange={(e) =>
+                                          setDraftLine((prev) => ({ ...prev, date: e.target.value }))
+                                        }
+                                        onKeyDown={handleEditKeyDown}
+                                        onClick={(e) => e.stopPropagation()}
+                                        autoFocus
+                                      />
+                                    </td>
+                                    <td>
+                                      <input
+                                        className="ik-row-input"
+                                        value={draftLine?.label ?? ''}
+                                        onChange={(e) =>
+                                          setDraftLine((prev) => ({ ...prev, label: e.target.value }))
+                                        }
+                                        onKeyDown={handleEditKeyDown}
+                                        onClick={(e) => e.stopPropagation()}
+                                      />
+                                    </td>
+                                    <td>
+                                      <input
+                                        className="ik-row-input ik-row-input--num"
+                                        type="number"
+                                        min={1}
+                                        step={1}
+                                        value={draftLine?.kms ?? ''}
+                                        onChange={(e) =>
+                                          setDraftLine((prev) => ({ ...prev, kms: e.target.value }))
+                                        }
+                                        onKeyDown={handleEditKeyDown}
+                                        onClick={(e) => e.stopPropagation()}
+                                      />
+                                    </td>
+                                    <td colSpan={2}>
+                                      <div className="ik-row-edit-actions">
+                                        <button
+                                          type="button"
+                                          className="btn sm"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            commitEditRow();
+                                          }}
+                                        >
+                                          OK
+                                        </button>
+                                        <button
+                                          type="button"
+                                          className="btn ghost sm"
+                                          onClick={(e) => {
+                                            e.stopPropagation();
+                                            cancelEditRow();
+                                          }}
+                                        >
+                                          Annuler
+                                        </button>
+                                      </div>
+                                    </td>
+                                  </>
+                                ) : (
+                                  <>
+                                    <td>{line.date}</td>
+                                    <td>{line.label}</td>
+                                    <td>{line.kms}</td>
+                                    <td>{line.rate?.toFixed(3).replace('.', ',')}</td>
+                                    <td>{line.amount?.toFixed(2).replace('.', ',')}</td>
+                                  </>
+                                )}
+                              </tr>
+                            );
+                          })}
                         </tbody>
                       </table>
                     </div>
