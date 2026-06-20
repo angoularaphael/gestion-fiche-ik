@@ -18,7 +18,7 @@ export default async function UtilisateursPage() {
   }
 
   return (
-    <>
+    <div className="ik-utilisateurs-page">
       <h1>Administrateurs</h1>
       <UserForm />
       <div className="card">
@@ -65,6 +65,6 @@ export default async function UtilisateursPage() {
           </table>
         </div>
       </div>
-    </>
+    </div>
   );
 }
