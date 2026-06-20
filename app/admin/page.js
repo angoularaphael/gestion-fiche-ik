@@ -1,9 +1,9 @@
-import IkChatPanel from './IkChatPanel';
+import IkGeneratorPanel from './IkGeneratorPanel';
 
 export default function AdminPage() {
   return (
     <div className="ik-admin-page">
-      <IkChatPanel />
+      <IkGeneratorPanel />
     </div>
   );
 }

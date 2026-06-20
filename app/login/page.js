@@ -4,6 +4,7 @@ import Image from 'next/image';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ActionButton from '../components/ActionButton';
+import PasswordField from '../components/PasswordField';
 import { useSingleAction } from '../../lib/useSingleAction';
 
 export default function LoginPage() {
@@ -35,34 +36,52 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="login-page">
-      <div className="login-card">
-        <Image src="/logo.png" alt="Boxing Center" width={200} height={50} className="login-logo" priority />
-        <p className="login-subtitle">Fiches IK — Guillaume CESSAC</p>
-        <form onSubmit={onSubmit} className={loading ? 'login-form--locked' : undefined}>
-          <label htmlFor="email">Email</label>
-          <input
-            id="email"
-            type="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            disabled={loading}
-            required
-          />
-          <label htmlFor="password">Mot de passe</label>
-          <input
-            id="password"
-            type="password"
-            value={password}
-            onChange={(e) => setPassword(e.target.value)}
-            disabled={loading}
-            required
-          />
-          {error && <p className="error">{error}</p>}
-          <ActionButton type="submit" className="btn" style={{ width: '100%' }} loading={loading}>
-            {loading ? 'Connexion…' : 'Se connecter'}
-          </ActionButton>
-        </form>
+    <div className="ik-login-page">
+      <div className="ik-login-bg" aria-hidden="true" />
+      <div className="ik-login-shell">
+        <aside className="ik-login-brand">
+          <Image src="/logo.png" alt="Boxing Center" width={220} height={56} className="ik-login-logo" priority />
+          <h1>Fiches IK</h1>
+          <p>Indemnités kilométriques — Guillaume CESSAC</p>
+          <ul className="ik-login-features">
+            <li>Génération mensuelle PDF</li>
+            <li>Barème voiture 0,446 €/km</li>
+            <li>Historique & export</li>
+          </ul>
+        </aside>
+
+        <div className="ik-login-card">
+          <h2>Connexion</h2>
+          <p className="ik-login-lead">Accédez à votre espace sécurisé</p>
+          <form onSubmit={onSubmit} className={loading ? 'login-form--locked' : undefined}>
+            <div className="form-field">
+              <label htmlFor="email">Email</label>
+              <input
+                id="email"
+                type="email"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                disabled={loading}
+                placeholder="vous@exemple.fr"
+                required
+              />
+            </div>
+            <div className="form-field">
+              <label htmlFor="password">Mot de passe</label>
+              <PasswordField
+                id="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                disabled={loading}
+                required
+              />
+            </div>
+            {error && <p className="error">{error}</p>}
+            <ActionButton type="submit" className="btn ik-login-submit" loading={loading}>
+              {loading ? 'Connexion…' : 'Se connecter'}
+            </ActionButton>
+          </form>
+        </div>
       </div>
     </div>
   );
