@@ -4,7 +4,7 @@ import { createSession } from '../../../../lib/session';
 
 export async function POST(request) {
   const { email, password } = await request.json();
-  const user = verifyLogin(email, password);
+  const user = await verifyLogin(email, password);
   if (!user) {
     return NextResponse.json({ error: 'Email ou mot de passe incorrect' }, { status: 401 });
   }
