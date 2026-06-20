@@ -41,6 +41,7 @@ export default function IkGeneratorPanel() {
   const [result, setResult] = useState(null);
   const [lastRequest, setLastRequest] = useState(null);
   const [history, setHistory] = useState([]);
+  const [clearingHistory, setClearingHistory] = useState(false);
 
   useEffect(() => {
     fetch('/api/sheets')
@@ -54,6 +55,27 @@ export default function IkGeneratorPanel() {
       .then((r) => (r.ok ? r.json() : { sheets: [] }))
       .then((d) => setHistory(d.sheets || []))
       .catch(() => {});
+  }
+
+  async function clearHistory() {
+    if (!window.confirm('Vider tout l\'historique de téléchargement ? Cette action est irréversible.')) {
+      return;
+    }
+    setClearingHistory(true);
+    try {
+      const res = await fetch('/api/sheets', { method: 'DELETE' });
+      if (res.status === 401) {
+        router.push('/login');
+        return;
+      }
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Erreur');
+      setHistory([]);
+    } catch (e) {
+      setError(e.message || 'Impossible de vider l\'historique');
+    } finally {
+      setClearingHistory(false);
+    }
   }
 
   async function callApi(body) {
@@ -319,7 +341,17 @@ export default function IkGeneratorPanel() {
 
       {history.length > 0 && (
         <section className="card ik-history-card">
-          <h2>Historique récent</h2>
+          <div className="ik-history-head">
+            <h2>Historique récent</h2>
+            <ActionButton
+              type="button"
+              className="btn ghost sm danger"
+              onClick={clearHistory}
+              loading={clearingHistory}
+            >
+              Vider l&apos;historique
+            </ActionButton>
+          </div>
           <div className="table-wrap">
             <table>
               <thead>

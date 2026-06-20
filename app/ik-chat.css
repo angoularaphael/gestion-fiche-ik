@@ -319,6 +319,18 @@
   margin: 0 0 1rem;
 }
 
+.ik-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.ik-history-head h2 {
+  margin: 0;
+}
+
 .ik-form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;

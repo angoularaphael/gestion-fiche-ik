@@ -6,7 +6,8 @@
     "dev": "next dev -p 3010",
     "build": "next build",
     "start": "next start -p 3010",
-    "import:pdf": "node scripts/import-pdf-ik.mjs"
+    "import:pdf": "node scripts/import-pdf-ik.mjs",
+    "clear:history": "node scripts/clear-ik-history.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.49.1",
