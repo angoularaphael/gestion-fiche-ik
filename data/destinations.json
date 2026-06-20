@@ -1,0 +1,149 @@
+{
+  "profile": {
+    "name": "GUILLAUME CESSAC",
+    "vehicle": "MERCEDES C200",
+    "cv": 7,
+    "rate": 0.446
+  },
+  "destinations": [
+    {
+      "label": "Boxing Center Minimes",
+      "kms": 14,
+      "category": "court",
+      "weight": 100
+    },
+    {
+      "label": "Boxing Center Saint Cyprien",
+      "kms": 8,
+      "category": "court",
+      "weight": 100
+    },
+    {
+      "label": "Boxing Center Portet",
+      "kms": 38,
+      "category": "court",
+      "weight": 35
+    },
+    {
+      "label": "Boxing Center Balma",
+      "kms": 32,
+      "category": "court",
+      "weight": 35
+    },
+    {
+      "label": "Boxing Center Ramonville",
+      "kms": 44,
+      "category": "court",
+      "weight": 35
+    },
+    {
+      "label": "RDV Comptable Balma",
+      "kms": 32,
+      "category": "court",
+      "weight": 35
+    },
+    {
+      "label": "6",
+      "kms": 34,
+      "category": "court",
+      "weight": 35
+    },
+    {
+      "label": "Boxing Center Etats-Unis",
+      "kms": 32,
+      "category": "court",
+      "weight": 35
+    },
+    {
+      "label": "1",
+      "kms": 44,
+      "category": "court",
+      "weight": 35
+    },
+    {
+      "label": "Contrôle Distribution Boîte à pizzas Colomiers",
+      "kms": 130,
+      "category": "moyen",
+      "weight": 15
+    },
+    {
+      "label": "Prospection locale Boxing Center Montauban",
+      "kms": 107,
+      "category": "moyen",
+      "weight": 15
+    },
+    {
+      "label": "Prospection client",
+      "kms": 98,
+      "category": "moyen",
+      "weight": 15
+    },
+    {
+      "label": "Prospection Locale Boxing Center Albi",
+      "kms": 154,
+      "category": "moyen",
+      "weight": 15
+    },
+    {
+      "label": "Contrôle Distribution FORD",
+      "kms": 163,
+      "category": "moyen",
+      "weight": 15
+    },
+    {
+      "label": "Prospection locale Boxing Center Albi",
+      "kms": 154,
+      "category": "moyen",
+      "weight": 15
+    },
+    {
+      "label": "Contrôle Distribution Break'in School",
+      "kms": 141,
+      "category": "moyen",
+      "weight": 15
+    },
+    {
+      "label": "Prospection locale Boxing Center Montpellier",
+      "kms": 484,
+      "category": "long",
+      "weight": 3
+    },
+    {
+      "label": "Prospection locale Boxing Center Bordeaux",
+      "kms": 486,
+      "category": "long",
+      "weight": 3
+    },
+    {
+      "label": "Contrôle Distribution 69570 DARDILLY",
+      "kms": 1103,
+      "category": "long",
+      "weight": 1
+    },
+    {
+      "label": "RDV Fournisseur Rinkage Paris",
+      "kms": 1352,
+      "category": "long",
+      "weight": 1
+    },
+    {
+      "label": "Prospection Client 69570 Dardilly",
+      "kms": 1048,
+      "category": "long",
+      "weight": 1
+    }
+  ],
+  "importedAt": "2026-06-20T13:13:41.278Z",
+  "sourceFiles": [
+    "Fiche IK G CESSAC Avril 2025.pdf",
+    "Fiche IK G CESSAC Février 2025 (1).pdf",
+    "Fiche IK G CESSAC Février 2026.pdf",
+    "Fiche IK G CESSAC Janvier 2025 (1).pdf",
+    "Fiche IK G CESSAC Janvier 2026.pdf",
+    "Fiche IK G CESSAC Juillet 2025.pdf",
+    "Fiche IK G CESSAC Juin 2025.pdf",
+    "Fiche IK G CESSAC Mai 2025.pdf",
+    "Fiche IK G CESSAC Mars 2025.pdf",
+    "Fiche IK G CESSAC Septembre 2025.pdf"
+  ]
+}
