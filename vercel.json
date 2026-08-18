@@ -1,5 +1,13 @@
 {
-  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "$schema": "https://openapi.vercel.sh/schema.json",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "gestion-fiche-ik.vercel.app" }],
+      "destination": "https://fiches.boxingcenter.fr/$1",
+      "permanent": true
+    }
+  ],
   "functions": {
     "app/api/chat/route.js": {
       "maxDuration": 30
