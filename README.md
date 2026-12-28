@@ -24,6 +24,7 @@ Exécuter dans le SQL Editor (dans l'ordre) :
 
 1. [`supabase/migrations/002_app_users.sql`](supabase/migrations/002_app_users.sql) — comptes administrateurs
 2. [`supabase/migrations/001_ik.sql`](supabase/migrations/001_ik.sql) — trajets + fiches générées
+3. [`supabase/migrations/003_ik_soft_delete.sql`](supabase/migrations/003_ik_soft_delete.sql) — suppression réversible de l'historique
 
 ## Utilisation
 

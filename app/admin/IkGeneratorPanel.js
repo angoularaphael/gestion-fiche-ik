@@ -68,7 +68,9 @@ export default function IkGeneratorPanel() {
   const [result, setResult] = useState(null);
   const [lastRequest, setLastRequest] = useState(null);
   const [history, setHistory] = useState([]);
-  const [clearingHistory, setClearingHistory] = useState(false);
+  const [selectedIds, setSelectedIds] = useState([]);
+  const [deletingHistory, setDeletingHistory] = useState(null);
+  const [historyError, setHistoryError] = useState('');
   const [editingRow, setEditingRow] = useState(null);
   const [draftLine, setDraftLine] = useState(null);
 
@@ -86,24 +88,49 @@ export default function IkGeneratorPanel() {
       .catch(() => {});
   }
 
-  async function clearHistory() {
-    if (!window.confirm('Vider tout l\'historique de téléchargement ? Cette action est irréversible.')) {
-      return;
-    }
-    setClearingHistory(true);
+  const visibleSelection = selectedIds.filter((id) => history.some((h) => h.id === id));
+  const allSelected = history.length > 0 && visibleSelection.length === history.length;
+
+  function toggleSelected(id) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function toggleAll() {
+    setSelectedIds(allSelected ? [] : history.map((h) => h.id));
+  }
+
+  function deleteSelected() {
+    const n = visibleSelection.length;
+    if (!n || !window.confirm(`Supprimer ${n} fiche${n > 1 ? 's' : ''} de l'historique ?`)) return;
+    deleteHistory('selection', { ids: visibleSelection });
+  }
+
+  function clearHistory() {
+    if (!window.confirm('Vider tout l\'historique ?')) return;
+    deleteHistory('all', { all: true });
+  }
+
+  async function deleteHistory(mode, body) {
+    setHistoryError('');
+    setDeletingHistory(mode);
     try {
-      const res = await fetch('/api/sheets', { method: 'DELETE' });
+      const res = await fetch('/api/sheets', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
       if (res.status === 401) {
         router.push('/login');
         return;
       }
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Erreur');
-      setHistory([]);
+      setSelectedIds([]);
+      refreshHistory();
     } catch (e) {
-      setError(e.message || 'Impossible de vider l\'historique');
+      setHistoryError(e.message || 'Impossible de supprimer les fiches');
     } finally {
-      setClearingHistory(false);
+      setDeletingHistory(null);
     }
   }
 
@@ -517,19 +544,41 @@ export default function IkGeneratorPanel() {
         <section className="card ik-history-card">
           <div className="ik-history-head">
             <h2>Historique récent</h2>
-            <ActionButton
-              type="button"
-              className="btn ghost sm danger"
-              onClick={clearHistory}
-              loading={clearingHistory}
-            >
-              Vider l&apos;historique
-            </ActionButton>
+            <div className="ik-history-actions">
+              <ActionButton
+                type="button"
+                className="btn sm danger"
+                onClick={deleteSelected}
+                loading={deletingHistory === 'selection'}
+                disabled={!visibleSelection.length || deletingHistory !== null}
+              >
+                Supprimer la sélection ({visibleSelection.length})
+              </ActionButton>
+              <ActionButton
+                type="button"
+                className="btn ghost sm danger"
+                onClick={clearHistory}
+                loading={deletingHistory === 'all'}
+                disabled={deletingHistory !== null}
+              >
+                Vider l&apos;historique
+              </ActionButton>
+            </div>
           </div>
+          {historyError && <p className="error">{historyError}</p>}
           <div className="table-wrap">
             <table>
               <thead>
                 <tr>
+                  <th className="ik-history-check">
+                    <input
+                      type="checkbox"
+                      aria-label="Tout sélectionner"
+                      checked={allSelected}
+                      onChange={toggleAll}
+                      disabled={deletingHistory !== null}
+                    />
+                  </th>
                   <th>Mois</th>
                   <th>Année</th>
                   <th>Total</th>
@@ -539,6 +588,15 @@ export default function IkGeneratorPanel() {
               <tbody>
                 {history.map((h) => (
                   <tr key={h.id}>
+                    <td className="ik-history-check">
+                      <input
+                        type="checkbox"
+                        aria-label={`Sélectionner ${MONTHS[h.month - 1]?.label} ${h.year}`}
+                        checked={selectedIds.includes(h.id)}
+                        onChange={() => toggleSelected(h.id)}
+                        disabled={deletingHistory !== null}
+                      />
+                    </td>
                     <td>{MONTHS[h.month - 1]?.label}</td>
                     <td>{h.year}</td>
                     <td>{Number(h.total_eur).toFixed(2).replace('.', ',')} €</td>

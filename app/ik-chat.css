@@ -367,6 +367,26 @@
   margin: 0;
 }
 
+.ik-history-head,
+.ik-history-actions {
+  flex-wrap: wrap;
+}
+
+.ik-history-actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.ik-history-check {
+  width: 2.75rem;
+}
+
+.ik-history-check input {
+  width: 1.15rem;
+  height: 1.15rem;
+  cursor: pointer;
+}
+
 .ik-form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
