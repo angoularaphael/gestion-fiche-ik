@@ -37,6 +37,12 @@
       "weight": 35
     },
     {
+      "label": "Rdv Comptable",
+      "kms": 32,
+      "category": "court",
+      "weight": 8
+    },
+    {
       "label": "Boxing Center Etats-Unis",
       "kms": 32,
       "category": "court",
@@ -128,6 +134,7 @@
     "Fiche IK G CESSAC Juin 2025.pdf",
     "Fiche IK G CESSAC Mai 2025.pdf",
     "Fiche IK G CESSAC Mars 2025.pdf",
-    "Fiche IK G CESSAC Septembre 2025.pdf"
+    "Fiche IK G CESSAC Septembre 2025.pdf",
+    "Fiche IK G CESSAC Octobre 2026.pdf"
   ]
 }
