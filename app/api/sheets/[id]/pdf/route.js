@@ -11,7 +11,7 @@ export async function GET(_request, { params }) {
     return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
   }
 
-  const record = await getSheetById(params.id, session.email);
+  const record = await getSheetById(params.id, session.email, session.role);
   if (!record) {
     return NextResponse.json({ error: 'Fiche introuvable' }, { status: 404 });
   }

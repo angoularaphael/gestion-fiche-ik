@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ActionButton from '../components/ActionButton';
+import IkHistoryPanel from './IkHistoryPanel';
 import { ikPdfFilename } from '../../lib/ik-filename';
 import { lineAmount, monthTotal } from '../../lib/ik-amount';
 
@@ -64,72 +65,9 @@ export default function IkGeneratorPanel() {
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
   const [lastRequest, setLastRequest] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [selectedIds, setSelectedIds] = useState([]);
-  const [deletingHistory, setDeletingHistory] = useState(null);
-  const [historyError, setHistoryError] = useState('');
+  const [historyTick, setHistoryTick] = useState(0);
   const [editingRow, setEditingRow] = useState(null);
   const [draftLine, setDraftLine] = useState(null);
-
-  useEffect(() => {
-    fetch('/api/sheets')
-      .then((r) => (r.ok ? r.json() : { sheets: [] }))
-      .then((d) => setHistory(d.sheets || []))
-      .catch(() => {});
-  }, []);
-
-  function refreshHistory() {
-    fetch('/api/sheets')
-      .then((r) => (r.ok ? r.json() : { sheets: [] }))
-      .then((d) => setHistory(d.sheets || []))
-      .catch(() => {});
-  }
-
-  const visibleSelection = selectedIds.filter((id) => history.some((h) => h.id === id));
-  const allSelected = history.length > 0 && visibleSelection.length === history.length;
-
-  function toggleSelected(id) {
-    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-  }
-
-  function toggleAll() {
-    setSelectedIds(allSelected ? [] : history.map((h) => h.id));
-  }
-
-  function deleteSelected() {
-    const n = visibleSelection.length;
-    if (!n || !window.confirm(`Supprimer ${n} fiche${n > 1 ? 's' : ''} de l'historique ?`)) return;
-    deleteHistory('selection', { ids: visibleSelection });
-  }
-
-  function clearHistory() {
-    if (!window.confirm('Vider tout l\'historique ?')) return;
-    deleteHistory('all', { all: true });
-  }
-
-  async function deleteHistory(mode, body) {
-    setHistoryError('');
-    setDeletingHistory(mode);
-    try {
-      const res = await fetch('/api/sheets', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (res.status === 401) {
-        router.push('/login');
-        return;
-      }
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Erreur');
-      setSelectedIds([]);
-      refreshHistory();
-    } catch (e) {
-      setHistoryError(e.message || 'Impossible de supprimer les fiches');
-    } finally {
-      setDeletingHistory(null);
-    }
-  }
 
   async function callApi(body) {
     setError('');
@@ -159,7 +97,7 @@ export default function IkGeneratorPanel() {
       setLastRequest(body);
       setEditingRow(null);
       setDraftLine(null);
-      refreshHistory();
+      setHistoryTick((n) => n + 1);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -537,78 +475,7 @@ export default function IkGeneratorPanel() {
         </section>
       </div>
 
-      {history.length > 0 && (
-        <section className="card ik-history-card">
-          <div className="ik-history-head">
-            <h2>Historique récent</h2>
-            <div className="ik-history-actions">
-              <ActionButton
-                type="button"
-                className="btn sm danger"
-                onClick={deleteSelected}
-                loading={deletingHistory === 'selection'}
-                disabled={!visibleSelection.length || deletingHistory !== null}
-              >
-                Supprimer la sélection ({visibleSelection.length})
-              </ActionButton>
-              <ActionButton
-                type="button"
-                className="btn ghost sm danger"
-                onClick={clearHistory}
-                loading={deletingHistory === 'all'}
-                disabled={deletingHistory !== null}
-              >
-                Vider l&apos;historique
-              </ActionButton>
-            </div>
-          </div>
-          {historyError && <p className="error">{historyError}</p>}
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th className="ik-history-check">
-                    <input
-                      type="checkbox"
-                      aria-label="Tout sélectionner"
-                      checked={allSelected}
-                      onChange={toggleAll}
-                      disabled={deletingHistory !== null}
-                    />
-                  </th>
-                  <th>Mois</th>
-                  <th>Année</th>
-                  <th>Total</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {history.map((h) => (
-                  <tr key={h.id}>
-                    <td className="ik-history-check">
-                      <input
-                        type="checkbox"
-                        aria-label={`Sélectionner ${MONTHS[h.month - 1]?.label} ${h.year}`}
-                        checked={selectedIds.includes(h.id)}
-                        onChange={() => toggleSelected(h.id)}
-                        disabled={deletingHistory !== null}
-                      />
-                    </td>
-                    <td>{MONTHS[h.month - 1]?.label}</td>
-                    <td>{h.year}</td>
-                    <td>{Number(h.total_eur).toFixed(2).replace('.', ',')} €</td>
-                    <td>
-                      <a className="btn ghost sm" href={`/api/sheets/${h.id}/pdf`} target="_blank" rel="noreferrer">
-                        PDF
-                      </a>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-      )}
+      <IkHistoryPanel refreshToken={historyTick} title="Historique des fiches générées" />
     </div>
   );
 }

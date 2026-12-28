@@ -8,7 +8,7 @@ export async function GET() {
     return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
   }
 
-  const sheets = await listRecentSheets(session.email);
+  const sheets = await listRecentSheets(session.email, 100, session.role);
   return NextResponse.json({ sheets });
 }
 
@@ -28,7 +28,7 @@ export async function DELETE(request) {
     return NextResponse.json({ error: 'Aucune fiche valide sélectionnée' }, { status: 400 });
   }
 
-  const result = await softDeleteSheets(session.email, validIds ? ids : null);
+  const result = await softDeleteSheets(session.email, validIds ? ids : null, session.role);
   if (!result.persisted) {
     return NextResponse.json(
       { error: result.error || 'Impossible de supprimer les fiches' },
