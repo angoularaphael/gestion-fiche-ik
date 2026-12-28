@@ -27,6 +27,7 @@ Exécuter dans le SQL Editor (dans l'ordre) :
 3. [`supabase/migrations/003_ik_soft_delete.sql`](supabase/migrations/003_ik_soft_delete.sql) — suppression réversible de l'historique
 4. [`supabase/migrations/004_ik_destinations_update.sql`](supabase/migrations/004_ik_destinations_update.sql) — retrait Balma, boîtes aux lettres, km variables
 5. [`supabase/migrations/005_ik_octobre_2026.sql`](supabase/migrations/005_ik_octobre_2026.sql) — trajet Rdv Comptable vu sur octobre 2026
+6. [`supabase/migrations/006_ik_total_and_weights.sql`](supabase/migrations/006_ik_total_and_weights.sql) — total sur les km du mois, frequences des trajets
 
 ## Utilisation
 

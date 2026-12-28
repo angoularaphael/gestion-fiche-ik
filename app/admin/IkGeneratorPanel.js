@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import ActionButton from '../components/ActionButton';
 import { ikPdfFilename } from '../../lib/ik-filename';
+import { lineAmount, monthTotal } from '../../lib/ik-amount';
 
 const MONTHS = [
   { value: 1, label: 'Janvier' },
@@ -24,10 +25,6 @@ function formatContent(text) {
   return text.replace(/\*\*(.+?)\*\*/g, '$1');
 }
 
-function round2(n) {
-  return Math.round(Number(n) * 100) / 100;
-}
-
 function recalcSheetFromLines(sheet, lines) {
   const rate = lines[0]?.rate ?? sheet?.lines?.[0]?.rate ?? 0.446;
   const normalized = lines.map((line) => {
@@ -37,11 +34,11 @@ function recalcSheetFromLines(sheet, lines) {
       ...line,
       kms,
       rate: lineRate,
-      amount: round2(kms * lineRate),
+      amount: lineAmount(kms, lineRate),
     };
   });
-  const totalKm = round2(normalized.reduce((s, l) => s + l.kms, 0));
-  const totalEur = round2(normalized.reduce((s, l) => s + l.amount, 0));
+  const totalKm = normalized.reduce((s, l) => s + l.kms, 0);
+  const totalEur = monthTotal(totalKm, rate);
   return {
     ...sheet,
     lines: normalized,
