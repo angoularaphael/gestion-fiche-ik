@@ -25,12 +25,6 @@
       "weight": 35
     },
     {
-      "label": "Boxing Center Balma",
-      "kms": 32,
-      "category": "court",
-      "weight": 35
-    },
-    {
       "label": "Boxing Center Ramonville",
       "kms": 44,
       "category": "court",
@@ -85,8 +79,10 @@
       "weight": 15
     },
     {
-      "label": "Contrôle Distribution Break'in School",
-      "kms": 141,
+      "label": "Contrôle distribution boîtes aux lettres",
+      "kms": 140,
+      "kmsMin": 80,
+      "kmsMax": 200,
       "category": "moyen",
       "weight": 15
     },
